@@ -18,6 +18,8 @@ export type Profile = {
   accepts_etransfer: boolean;
   accepts_card: boolean;
   etransfer_email: string | null;
+  /** Where new-order emails go; null means the login email. */
+  order_email: string | null;
   /** Whether the cook gets an email for each new order. */
   email_alerts: boolean;
   offers_pickup: boolean;

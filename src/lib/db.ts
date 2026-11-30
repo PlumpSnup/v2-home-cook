@@ -132,6 +132,9 @@ update dishes set photo_urls = array[photo_url] where photo_url is not null and 
 -- v5: order emails. Buyers can leave an email for updates; cooks can turn new-order emails off.
 alter table orders add column if not exists buyer_email text;
 alter table profiles add column if not exists email_alerts boolean not null default true;
+
+-- v6: cooks choose which email their new-order emails go to (falls back to their login email).
+alter table profiles add column if not exists order_email text;
 `;
 
 async function ensureSchema() {

@@ -163,12 +163,13 @@ export function CheckoutForm({ kitchen, menu, payments, fulfillments, deliveryFe
         </div>
         <div>
           <label htmlFor="buyer_email" className="label">
-            Email <span className="font-normal text-muted">(optional)</span>
+            Email
           </label>
           <input
             id="buyer_email"
             name="buyer_email"
             className="input"
+            required
             type="email"
             inputMode="email"
             placeholder="you@example.com"

@@ -30,15 +30,35 @@ function sender() {
   return `"${APP_NAME}" <${address}>`;
 }
 
-/** Sends one email. Never throws: an email that fails must not break an order. */
-async function send(to: string | null | undefined, subject: string, html: string, text: string) {
+/** Sends one email. Never throws: an email that fails must not break an order. Returns the error, if any. */
+async function send(to: string | null | undefined, subject: string, html: string, text: string): Promise<string | null> {
   const mailer = transport();
-  if (!mailer || !to || !to.includes("@")) return;
+  if (!mailer) return "Email isn’t set up on the server (GMAIL_USER / GMAIL_APP_PASSWORD are missing).";
+  if (!to || !to.includes("@")) return "No email address to send to.";
   try {
     await mailer.sendMail({ from: sender(), to, subject, html, text });
+    return null;
   } catch (error) {
     console.error("Order email failed:", (error as Error).message);
+    return (error as Error).message;
   }
+}
+
+/** Where a cook's new-order emails go: the address they chose, else their login email. */
+export const cookOrderEmail = (cook: { order_email?: string | null; email: string }) => cook.order_email || cook.email;
+
+/** A test email from settings, so a cook can check emails reach them. Returns the error, if any. */
+export async function emailCookTest(to: string, kitchen: string) {
+  return send(
+    to,
+    `Test email from ${APP_NAME}`,
+    layout(
+      "Emails are working ✓",
+      [`New orders for ${esc(kitchen)} will be emailed to <strong>${esc(to)}</strong>.`],
+      { label: "Open my kitchen", url: `${siteUrl()}/cook` },
+    ),
+    `Emails are working. New orders for ${kitchen} will be emailed to ${to}.`,
+  );
 }
 
 const esc = (s: string) =>

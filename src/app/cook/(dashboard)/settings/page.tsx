@@ -44,7 +44,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </section>
       )}
 
-      <EmailAlertsToggle on={cook.email_alerts} email={cook.email} />
+      <EmailAlertsToggle on={cook.email_alerts} email={cook.order_email || cook.email} />
 
       <section className="space-y-4">
         <h1 className="font-display text-2xl font-semibold">Kitchen settings</h1>
