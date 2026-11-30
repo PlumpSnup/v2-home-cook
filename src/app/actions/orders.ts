@@ -5,7 +5,7 @@ import { currentUserId } from "@/lib/auth";
 import { acceptedPayments } from "@/lib/cook";
 import { db } from "@/lib/db";
 import { normalizePhone, siteUrl } from "@/lib/format";
-import { emailBuyer, emailCookNewOrder } from "@/lib/email";
+import { cookOrderEmail, emailBuyer, emailCookNewOrder } from "@/lib/email";
 import { getProfile, isUuid } from "@/lib/queries";
 import { platformFeeCents, stripe } from "@/lib/stripe";
 import type { Dish, Fulfillment, PaymentMethod } from "@/lib/types";
@@ -46,7 +46,8 @@ export async function placeOrder(_prev: OrderFormState, form: FormData): Promise
   if (!lines || lines.length === 0) return { error: "Your cart is empty." };
   if (!buyerName) return { error: "Please add your name." };
   if (buyerPhone.length < 10) return { error: "Please add a phone number the cook can reach you on." };
-  if (buyerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) return { error: "That email doesn’t look right." };
+  if (!buyerEmail) return { error: "Please add your email so we can send you order updates." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) return { error: "That email doesn’t look right." };
   if (!isUuid(cookId)) return { error: "Something went wrong. Please go back to the kitchen and try again." };
 
   // Prices, availability and options always come from the database, never from the browser.
@@ -144,7 +145,7 @@ export async function placeOrder(_prev: OrderFormState, form: FormData): Promise
   };
   const kitchen = cook.kitchen_name || cook.full_name || "The cook";
   await Promise.all([
-    cook.email_alerts ? emailCookNewOrder(cook.email, kitchen, order) : null,
+    cook.email_alerts ? emailCookNewOrder(cookOrderEmail(cook), kitchen, order) : null,
     emailBuyer("placed", kitchen, order),
   ]);
   redirect(`/order/${orderId}?new=1`);

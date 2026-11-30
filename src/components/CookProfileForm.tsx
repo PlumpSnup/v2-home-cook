@@ -20,6 +20,19 @@ export function CookProfileForm({ profile, onboarding, stripeAvailable }: Props)
       {onboarding && <input type="hidden" name="onboarding" value="1" />}
 
       <section className="space-y-4">
+        <Field label="Email for new orders" hint="We’ll email you here every time someone orders">
+          <input
+            name="order_email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            className="input"
+            required
+            maxLength={200}
+            placeholder="you@gmail.com"
+            defaultValue={profile.order_email ?? profile.email}
+          />
+        </Field>
         <Field label="Kitchen name" hint="This is what buyers see, e.g. “Auntie Rosa’s Kitchen”">
           <input
             name="kitchen_name"

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
-import { emailBuyer, emailCookNewOrder } from "@/lib/email";
+import { cookOrderEmail, emailBuyer, emailCookNewOrder } from "@/lib/email";
 import type { Order, Profile } from "@/lib/types";
 
 // Stripe calls this for card payments and Connect account updates.
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         const [cook] = await sql<Profile[]>`select * from profiles where id = ${order.cook_id}`;
         const kitchen = cook?.kitchen_name || cook?.full_name || "The cook";
         await Promise.all([
-          cook?.email_alerts ? emailCookNewOrder(cook.email, kitchen, order) : null,
+          cook?.email_alerts ? emailCookNewOrder(cookOrderEmail(cook), kitchen, order) : null,
           emailBuyer("placed", kitchen, order),
         ]);
       }
