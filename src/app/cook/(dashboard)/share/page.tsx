@@ -11,7 +11,7 @@ export default async function SharePage() {
   const cook = await requireCook();
   const url = `${siteUrl()}/c/${cook.slug}`;
   const name = kitchenName(cook);
-  const message = `🍲 ${name} is now taking orders! See my menu and order here: ${url}`;
+  const message = `${name} is now taking orders! See my menu and order here: ${url}`;
 
   return (
     <div className="space-y-6">
