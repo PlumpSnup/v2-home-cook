@@ -32,7 +32,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   if (awaitingCard && !returnedFromStripe) notFound();
 
   const message = [
-    `Hi ${name}! I just ordered on ${APP_NAME} 🙌`,
+    `Hi ${name}! I just ordered on ${APP_NAME}`,
     `Order #${ref}:`,
     ...items.map((i) => `• ${i.quantity} × ${i.dish_name}`),
     `Total: ${money(order.total_cents)} (${PAYMENT_LABELS[order.payment_method]}${order.paid ? ", paid" : ""})`,
