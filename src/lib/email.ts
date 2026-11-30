@@ -47,20 +47,6 @@ async function send(to: string | null | undefined, subject: string, html: string
 /** Where a cook's new-order emails go: the address they chose, else their login email. */
 export const cookOrderEmail = (cook: { order_email?: string | null; email: string }) => cook.order_email || cook.email;
 
-/** A test email from settings, so a cook can check emails reach them. Returns the error, if any. */
-export async function emailCookTest(to: string, kitchen: string) {
-  return send(
-    to,
-    `Test email from ${APP_NAME}`,
-    layout(
-      "Emails are working ✓",
-      [`New orders for ${esc(kitchen)} will be emailed to <strong>${esc(to)}</strong>.`],
-      { label: "Open my kitchen", url: `${siteUrl()}/cook` },
-    ),
-    `Emails are working. New orders for ${kitchen} will be emailed to ${to}.`,
-  );
-}
-
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
