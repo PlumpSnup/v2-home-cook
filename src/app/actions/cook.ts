@@ -7,7 +7,7 @@ import { signOut } from "@/auth";
 import { currentUserId } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isUuid } from "@/lib/queries";
-import { cookOrderEmail, emailBuyer, emailCookTest } from "@/lib/email";
+import { emailBuyer } from "@/lib/email";
 import { deletePhotos, isOwnPhoto, savePhoto } from "@/lib/storage";
 import type { Category, Order, OrderStatus } from "@/lib/types";
 
@@ -216,15 +216,4 @@ export async function setEmailAlerts(on: boolean) {
   const { sql, userId } = await currentUser();
   await sql`update profiles set email_alerts = ${on === true} where id = ${userId}`;
   revalidatePath("/cook/settings");
-}
-
-/** Sends the cook a test email and reports what happened, so they can see emails reach them. */
-export async function sendTestEmail(): Promise<{ ok?: boolean; error?: string; to?: string }> {
-  const { sql, userId } = await currentUser();
-  const [cook] = await sql<{ email: string; order_email: string | null; kitchen_name: string | null }[]>`
-    select email, order_email, kitchen_name from profiles where id = ${userId}`;
-  if (!cook) return { error: "Couldn’t find your kitchen." };
-  const to = cookOrderEmail(cook);
-  const error = await emailCookTest(to, cook.kitchen_name || "your kitchen");
-  return error ? { error, to } : { ok: true, to };
 }
