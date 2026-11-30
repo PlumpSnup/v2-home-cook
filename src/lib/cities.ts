@@ -8,6 +8,7 @@ export const CITIES = [
   "Etobicoke",
   "Halifax",
   "Hamilton",
+  "Kitchener",
   "London",
   "Markham",
   "Milton",
