@@ -35,6 +35,15 @@ export default async function LoginPage({ searchParams }: Props) {
         </p>
       )}
       {error && <p className="text-sm text-brand-dark">That didn’t work. Please try again.</p>}
+      {/* Visitors were reaching this page and leaving: say what signing in leads to, and what it doesn't touch. */}
+      <div className="space-y-2 text-sm text-muted">
+        {forCooks ? (
+          <p>Takes about a minute: name your kitchen, add a dish, and you’ll get a link to share with customers.</p>
+        ) : (
+          <p>Ordering food doesn’t need an account. Just open the link your cook shared.</p>
+        )}
+        <p>We only use your name and email address. We never see your Gmail or post anything for you.</p>
+      </div>
     </div>
   );
 }
