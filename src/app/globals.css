@@ -25,12 +25,20 @@
   --color-whatsapp-darker: #189a4b;
   --color-press: #ebe0c4;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-young-serif), ui-serif, Georgia, serif;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-baloo), ui-rounded, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Baloo 2 reads thin at its regular weight, so headings default to semibold. In the base layer, so a
+   heading's own font-bold or font-medium class still wins. */
+@layer base {
+  .font-display {
+    font-weight: 600;
+  }
 }
 
 body {
-  /* Young Serif comes in one weight: never fake a bold version of it, which looks smudgy. */
+  /* Both fonts ship every weight we use; never let the browser fake one, which looks smudgy. */
   font-synthesis-weight: none;
   /* Full-bleed sections use 100vw, which includes the scrollbar; don't let that scroll sideways. */
   overflow-x: clip;
