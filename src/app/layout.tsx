@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Young_Serif } from "next/font/google";
+import { Baloo_2, Nunito } from "next/font/google";
 import { CartBar } from "@/components/cart/CartBar";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { Header } from "@/components/Header";
@@ -9,9 +9,10 @@ import { missingEnv } from "@/lib/env";
 import { siteUrl } from "@/lib/format";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-// Headings: a chunky, friendly serif in the style of Recoleta (which needs a paid licence).
-const youngSerif = Young_Serif({ subsets: ["latin"], weight: "400", variable: "--font-young-serif" });
+// Body text: Nunito, a soft, rounded sans-serif.
+const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito" });
+// Headings: Baloo 2, a round, friendly display font.
+const baloo = Baloo_2({ subsets: ["latin"], variable: "--font-baloo" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -28,7 +29,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const missing = missingEnv();
   return (
-    <html lang="en" className={`${inter.variable} ${youngSerif.variable}`}>
+    <html lang="en" className={`${nunito.variable} ${baloo.variable}`}>
       <body className="min-h-dvh font-sans antialiased">
         <noscript>
           <style>{`[data-reveal] .reveal { opacity: 1 !important; }`}</style>
