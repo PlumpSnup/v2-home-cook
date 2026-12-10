@@ -7,7 +7,7 @@ import { money, PAYMENT_LABELS, whatsappLink } from "@/lib/format";
 import { stripe, stripeEnabled } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import { ClearCart } from "@/components/cart/ClearCart";
-import { TrackView } from "@/components/Analytics";
+import { TagBuyer, TrackView } from "@/components/Analytics";
 import { getOrder, getOrderItems, getProfile } from "@/lib/queries";
 import type { Order } from "@/lib/types";
 
@@ -47,6 +47,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
     <div className="mx-auto max-w-3xl space-y-5 pt-8">
       {/* The order went through, so empty the cart it came from. */}
       {justPlaced && <ClearCart />}
+      {justPlaced && <TagBuyer name={order.buyer_name} email={order.buyer_email} />}
       {justPlaced && (
         <TrackView
           event="order_placed"
