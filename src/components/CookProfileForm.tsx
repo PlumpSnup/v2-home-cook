@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { saveCookProfile, uploadPhoto } from "@/app/actions/cook";
 import { CITIES } from "@/lib/cities";
 import { CUISINES } from "@/lib/cuisines";
@@ -14,9 +14,23 @@ export function CookProfileForm({ profile, onboarding, stripeAvailable }: Props)
   const [state, action, pending] = useActionState(saveCookProfile, {});
   const [etransfer, setEtransfer] = useState(profile.accepts_etransfer);
   const [delivery, setDelivery] = useState(profile.offers_delivery);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+
+  // A save that fails (say, a short WhatsApp number) shows why: bring the message into view on phones.
+  useEffect(() => {
+    if (state.error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [state]);
 
   return (
-    <form action={action} className="space-y-6">
+    <form
+      // Submitted by hand rather than with `action`, which would clear everything typed whenever a save fails.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="space-y-6"
+    >
       {onboarding && <input type="hidden" name="onboarding" value="1" />}
 
       <section className="space-y-4">
@@ -106,7 +120,7 @@ export function CookProfileForm({ profile, onboarding, stripeAvailable }: Props)
         )}
       </fieldset>
 
-      {state.error && <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark">{state.error}</p>}
+      {state.error && <p ref={errorRef} role="alert" className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark">{state.error}</p>}
       {state.ok && <p className="rounded-xl bg-sage-soft px-4 py-3 text-sm text-brand-dark">Saved.</p>}
 
       <button type="submit" className="btn-primary w-full py-4 text-base" disabled={pending}>

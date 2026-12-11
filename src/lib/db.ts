@@ -137,9 +137,15 @@ alter table profiles add column if not exists email_alerts boolean not null defa
 alter table profiles add column if not exists order_email text;
 `;
 
+/** The newest column SCHEMA adds. Bump it when adding a migration, so servers know to run SCHEMA again. */
+const LATEST_COLUMN = { table: "profiles", column: "order_email" };
+
 async function ensureSchema() {
-  globalForDb.schemaReady ??= client()
-    .unsafe(SCHEMA)
+  globalForDb.schemaReady ??= client()`
+    select 1 from information_schema.columns
+    where table_schema = current_schema() and table_name = ${LATEST_COLUMN.table} and column_name = ${LATEST_COLUMN.column}`
+    // Up to date already: skip the setup statements, which lock tables and slow every cold start (like the first page after login).
+    .then((found) => (found.length ? undefined : client().unsafe(SCHEMA)))
     .then(() => undefined)
     .catch((error) => {
       globalForDb.schemaReady = undefined; // retry on the next request
