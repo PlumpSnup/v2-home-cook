@@ -34,19 +34,46 @@ export function TrackView({ event, properties, onceKey }: { event: string; prope
   return null;
 }
 
+/** Who the signed-in person is, as shown on their PostHog profile. */
+export type PersonDetails = {
+  name: string | null;
+  email: string;
+  isCook: boolean;
+  kitchenName: string | null;
+  signedUpAt: string;
+};
+
 /**
- * Ties this browser's activity to the signed-in account (by database id, never email) and
- * records a "logged_in" event the first time it sees the account here.
+ * Ties this browser's activity to the signed-in account (by database id) and labels the PostHog
+ * profile with the person's name, email and kitchen, so it's clear who's who. Records a "logged_in"
+ * event the first time it sees the account here. The privacy page says PostHog receives these.
  */
-export function IdentifyUser({ id, isCook }: { id: string | null; isCook: boolean }) {
+export function IdentifyUser({ id, person }: { id: string | null; person: PersonDetails | null }) {
+  const { name, email, isCook, kitchenName, signedUpAt } = person ?? {};
   useEffect(() => {
     if (!id || !posthog.__loaded) return;
+    const properties = {
+      name: name || email,
+      email,
+      is_cook: isCook,
+      kitchen_name: kitchenName ?? undefined,
+      signed_up_at: signedUpAt,
+    };
     if (posthog.get_distinct_id() !== id) {
-      posthog.identify(id, { is_cook: isCook });
+      posthog.identify(id, properties);
       posthog.capture("logged_in", { is_cook: isCook });
     } else {
-      posthog.setPersonProperties({ is_cook: isCook });
+      posthog.setPersonProperties(properties);
     }
-  }, [id, isCook]);
+  }, [id, name, email, isCook, kitchenName, signedUpAt]);
+  return null;
+}
+
+/** Labels a guest buyer's PostHog profile with the name and email they gave at checkout. */
+export function TagBuyer({ name, email }: { name: string; email: string | null }) {
+  useEffect(() => {
+    if (!posthog.__loaded) return;
+    posthog.setPersonProperties({ name, email: email ?? undefined, customer: true });
+  }, [name, email]);
   return null;
 }
