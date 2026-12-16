@@ -17,6 +17,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: `${APP_NAME} — ${APP_TAGLINE}`, template: `%s · ${APP_NAME}` },
   description: APP_TAGLINE,
+  // Preview card when the link is shared (WhatsApp, Instagram, texts). Cook and dish pages set their own photo.
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: `${APP_NAME} — ${APP_TAGLINE}`,
+    description: APP_TAGLINE,
+    images: [{ url: "/og-home.jpg", width: 1200, height: 630, alt: `${APP_NAME}: a table of home-cooked dishes` }],
+  },
+  twitter: { card: "summary_large_image", images: ["/og-home.jpg"] },
 };
 
 export const viewport: Viewport = {
