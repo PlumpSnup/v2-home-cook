@@ -147,7 +147,11 @@ body {
   @apply inline-flex items-center rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted;
 }
 
-/* Scroll-in fade (see Reveal): children wait hidden, then rise in one by one, ordered by --i. */
+/*
+ * Scroll-in fade (see Reveal): children wait hidden, then rise in one by one, ordered by --i.
+ * Afterwards Reveal switches to data-reveal="done", which has no rule: the content just shows,
+ * so a page rebuilt from a snapshot (session replays) doesn't play the fade again from invisible.
+ */
 @keyframes reveal-in {
   from {
     opacity: 0;
