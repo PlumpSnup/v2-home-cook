@@ -36,7 +36,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
         fulfillments={fulfillmentOptions(cook)}
         deliveryFeeCents={cook.delivery_fee_cents}
         // null: the cook arranges pickup times on WhatsApp instead.
-        pickupDays={cook.pickup_hours?.length ? pickupSlots(cook.pickup_hours, cook.pickup_notice_hours) : null}
+        pickupDays={cook.pickup_hours?.length ? pickupSlots(cook.pickup_hours, cook.pickup_notice_hours, cook.pickup_days_off) : null}
         defaultName={viewer?.full_name ?? undefined}
         defaultEmail={viewer?.email ?? undefined}
       />

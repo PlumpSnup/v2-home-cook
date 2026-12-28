@@ -73,7 +73,7 @@ export async function placeOrder(_prev: OrderFormState, form: FormData): Promise
   let pickupAt: string | null = null;
   if (fulfillment === "pickup" && cook.pickup_hours?.length) {
     const chosen = String(form.get("pickup_at") ?? "");
-    const open = pickupSlots(cook.pickup_hours, cook.pickup_notice_hours).some((d) => d.slots.some((s) => s.at === chosen));
+    const open = pickupSlots(cook.pickup_hours, cook.pickup_notice_hours, cook.pickup_days_off).some((d) => d.slots.some((s) => s.at === chosen));
     if (!chosen) return { error: "Please choose a pickup time." };
     if (!open) return { error: "That pickup time isn’t available any more. Please choose another." };
     pickupAt = chosen;

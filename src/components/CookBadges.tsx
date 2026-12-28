@@ -1,6 +1,6 @@
 import { acceptedPayments, fulfillmentOptions } from "@/lib/cook";
 import { money, PAYMENT_LABELS } from "@/lib/format";
-import { noticeLabel, windowsSummary } from "@/lib/pickup";
+import { dateLabel, noticeLabel, upcomingDaysOff, windowsSummary } from "@/lib/pickup";
 import type { Profile } from "@/lib/types";
 
 export function CookBadges({ cook }: { cook: Profile }) {
@@ -8,6 +8,7 @@ export function CookBadges({ cook }: { cook: Profile }) {
     cook.offers_pickup && cook.pickup_hours?.length
       ? windowsSummary(cook.pickup_hours)
       : null;
+  const closed = pickupHours ? upcomingDaysOff(cook.pickup_hours, cook.pickup_days_off) : [];
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
@@ -33,6 +34,11 @@ export function CookBadges({ cook }: { cook: Profile }) {
           <p>
             🕒 <strong>Pickup:</strong> {pickupHours}
           </p>
+          {closed.length > 0 && (
+            <p>
+              <strong>Closed:</strong> {closed.map(dateLabel).join(" · ")}
+            </p>
+          )}
           <p className="text-xs opacity-80">
             {noticeLabel(cook.pickup_notice_hours)} Choose your time at
             checkout.
