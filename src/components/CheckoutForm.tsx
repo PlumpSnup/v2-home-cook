@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { placeOrder } from "@/app/actions/orders";
 import { useCart, type CartKitchen } from "@/components/cart/CartProvider";
 import { money, PAYMENT_LABELS } from "@/lib/format";
+import type { PickupDay } from "@/lib/pickup";
 import type { Fulfillment, PaymentMethod } from "@/lib/types";
 
 type MenuInfo = Record<string, { name: string; priceCents: number; available: boolean }>;
@@ -15,6 +16,7 @@ type Props = {
   payments: PaymentMethod[];
   fulfillments: Fulfillment[];
   deliveryFeeCents: number;
+  pickupDays: PickupDay[] | null;
   defaultName?: string;
   defaultEmail?: string;
 };
@@ -25,11 +27,13 @@ const PAYMENT_HINTS: Record<PaymentMethod, string> = {
   card: "Credit or debit card, paid now",
 };
 
-export function CheckoutForm({ kitchen, menu, payments, fulfillments, deliveryFeeCents, defaultName, defaultEmail }: Props) {
+export function CheckoutForm({ kitchen, menu, payments, fulfillments, deliveryFeeCents, pickupDays, defaultName, defaultEmail }: Props) {
   const [state, action, pending] = useActionState(placeOrder, {});
   const { cart, ready, setQuantity } = useCart();
   const [fulfillment, setFulfillment] = useState<Fulfillment>(fulfillments[0] ?? "pickup");
   const [payment, setPayment] = useState<PaymentMethod | undefined>(payments[0]);
+  const [pickupAt, setPickupAt] = useState<string>();
+  const choosingTime = fulfillment === "pickup" && pickupDays !== null;
 
   if (!ready) return <div className="card h-40 animate-pulse" />;
 
@@ -127,6 +131,8 @@ export function CheckoutForm({ kitchen, menu, payments, fulfillments, deliveryFe
         <input type="hidden" name="fulfillment" value={fulfillment} />
       )}
 
+      {choosingTime && <PickupTimePicker days={pickupDays!} value={pickupAt} onChange={setPickupAt} />}
+
       <fieldset>
         <legend className="label">How will you pay?</legend>
         <div className="space-y-2">
@@ -187,7 +193,7 @@ export function CheckoutForm({ kitchen, menu, payments, fulfillments, deliveryFe
             name="note"
             className="input min-h-20"
             maxLength={300}
-            placeholder="Allergies, spice level, pickup time…"
+            placeholder={choosingTime ? "Allergies, spice level…" : "Allergies, spice level, pickup time…"}
           />
         </div>
       </div>
@@ -197,10 +203,61 @@ export function CheckoutForm({ kitchen, menu, payments, fulfillments, deliveryFe
       )}
       {state.error && <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark">{state.error}</p>}
 
-      <button type="submit" className="btn-primary w-full py-4 text-base" disabled={pending || !payment || unavailable.length > 0}>
-        {pending ? "Placing order…" : `${payment === "card" ? "Pay" : "Place order"} · ${money(total)}`}
+      <button type="submit" className="btn-primary w-full py-4 text-base" disabled={pending || !payment || unavailable.length > 0 || (choosingTime && !pickupAt)}>
+        {choosingTime && !pickupAt ? "Choose a pickup time" : pending ? "Placing order…" : `${payment === "card" ? "Pay" : "Place order"} · ${money(total)}`}
       </button>
     </form>
+  );
+}
+
+/** Day tabs, then that day's 30-minute pickup slots. */
+function PickupTimePicker({ days, value, onChange }: { days: PickupDay[]; value?: string; onChange: (at: string) => void }) {
+  const [date, setDate] = useState(days[0]?.date);
+  const day = days.find((d) => d.date === date) ?? days[0];
+
+  if (!day) {
+    return (
+      <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark">
+        No pickup times are open this week. Message the cook on WhatsApp to arrange one.
+      </p>
+    );
+  }
+
+  return (
+    <fieldset>
+      <legend className="label">Pickup time</legend>
+      <input type="hidden" name="pickup_at" value={value ?? ""} />
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {days.map((d) => (
+          <button
+            key={d.date}
+            type="button"
+            aria-pressed={d.date === day.date}
+            onClick={() => setDate(d.date)}
+            className={`raised shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${
+              d.date === day.date ? "border-ink bg-ink text-white" : "border-line bg-surface hover:border-muted hover:bg-press"
+            }`}
+          >
+            {d.label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {day.slots.map((s) => (
+          <button
+            key={s.at}
+            type="button"
+            aria-pressed={value === s.at}
+            onClick={() => onChange(s.at)}
+            className={`raised rounded-xl border px-2 py-2.5 text-sm font-medium ${
+              value === s.at ? "border-brand bg-brand-soft/50 text-brand-dark" : "border-line bg-surface hover:border-brand/30 hover:bg-brand-soft/30"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

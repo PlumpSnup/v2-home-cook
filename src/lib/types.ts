@@ -1,3 +1,5 @@
+import type { PickupWindow } from "./pickup";
+
 export type Category = "main" | "appetizer" | "soup" | "dessert";
 export type PaymentMethod = "cash" | "etransfer" | "card";
 export type Fulfillment = "pickup" | "delivery";
@@ -25,6 +27,10 @@ export type Profile = {
   offers_pickup: boolean;
   offers_delivery: boolean;
   delivery_fee_cents: number;
+  /** Weekly pickup windows buyers choose a time from; empty means no set times. */
+  pickup_hours: PickupWindow[];
+  /** How many hours ahead buyers must order for pickup. */
+  pickup_notice_hours: number;
   stripe_account_id: string | null;
   stripe_charges_enabled: boolean;
   cover_url: string | null;
@@ -87,6 +93,8 @@ export type Order = {
   buyer_email: string | null;
   note: string | null;
   fulfillment: Fulfillment;
+  /** The pickup time the buyer chose, when the cook has set pickup times. */
+  pickup_at: string | null;
   payment_method: PaymentMethod;
   status: OrderStatus;
   paid: boolean;

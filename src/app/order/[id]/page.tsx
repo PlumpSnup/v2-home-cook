@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { APP_NAME } from "@/lib/brand";
 import { kitchenName } from "@/lib/cook";
 import { money, PAYMENT_LABELS, whatsappLink } from "@/lib/format";
+import { pickupLabel } from "@/lib/pickup";
 import { stripe, stripeEnabled } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import { ClearCart } from "@/components/cart/ClearCart";
@@ -36,7 +37,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
     `Order #${ref}:`,
     ...items.map((i) => `• ${i.quantity} × ${i.dish_name}`),
     `Total: ${money(order.total_cents)} (${PAYMENT_LABELS[order.payment_method]}${order.paid ? ", paid" : ""})`,
-    `${order.fulfillment === "delivery" ? "Delivery" : "Pickup"}`,
+    order.fulfillment === "delivery" ? "Delivery" : order.pickup_at ? `Pickup: ${pickupLabel(order.pickup_at)}` : "Pickup",
     order.note ? `Note: ${order.note}` : null,
     `— ${order.buyer_name}`,
   ]
@@ -81,7 +82,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
         {order.delivery_fee_cents > 0 && <Row label="Delivery" value={money(order.delivery_fee_cents)} />}
         <Row label="Total" value={money(order.total_cents)} strong />
         <Row label="Payment" value={`${PAYMENT_LABELS[order.payment_method]}${order.paid ? " · Paid" : ""}`} />
-        <Row label="Getting it" value={order.fulfillment === "delivery" ? "Delivery" : "Pickup"} />
+        <Row
+          label="Getting it"
+          value={order.fulfillment === "delivery" ? "Delivery" : order.pickup_at ? `Pickup ${pickupLabel(order.pickup_at)}` : "Pickup"}
+        />
       </section>
 
       {order.payment_method === "etransfer" && !order.paid && (
@@ -106,7 +110,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
             Send order on WhatsApp
           </a>
           <p className="text-center text-xs text-muted">
-            The cook will confirm your order and {order.fulfillment === "delivery" ? "delivery" : "pickup"} time on WhatsApp.
+            {order.pickup_at
+              ? "The cook will confirm your order on WhatsApp."
+              : `The cook will confirm your order and ${order.fulfillment === "delivery" ? "delivery" : "pickup"} time on WhatsApp.`}
           </p>
         </div>
       ) : (

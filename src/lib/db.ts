@@ -135,10 +135,16 @@ alter table profiles add column if not exists email_alerts boolean not null defa
 
 -- v6: cooks choose which email their new-order emails go to (falls back to their login email).
 alter table profiles add column if not exists order_email text;
+
+-- v7: pickup times. Cooks list weekly pickup windows and how much notice they need;
+-- buyers choose a time at checkout.
+alter table profiles add column if not exists pickup_hours jsonb not null default '[]';
+alter table profiles add column if not exists pickup_notice_hours integer not null default 24;
+alter table orders add column if not exists pickup_at timestamptz;
 `;
 
 /** The newest column SCHEMA adds. Bump it when adding a migration, so servers know to run SCHEMA again. */
-const LATEST_COLUMN = { table: "profiles", column: "order_email" };
+const LATEST_COLUMN = { table: "orders", column: "pickup_at" };
 
 async function ensureSchema() {
   globalForDb.schemaReady ??= client()`

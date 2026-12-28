@@ -4,6 +4,7 @@ import { TrackView } from "@/components/Analytics";
 import { CheckoutForm } from "@/components/CheckoutForm";
 import { getCurrentProfile } from "@/lib/auth";
 import { acceptedPayments, fulfillmentOptions, kitchenName } from "@/lib/cook";
+import { pickupSlots } from "@/lib/pickup";
 import { getCookBySlug, getCookDishes } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
@@ -34,6 +35,8 @@ export default async function CheckoutPage({ searchParams }: Props) {
         payments={acceptedPayments(cook)}
         fulfillments={fulfillmentOptions(cook)}
         deliveryFeeCents={cook.delivery_fee_cents}
+        // null: the cook arranges pickup times on WhatsApp instead.
+        pickupDays={cook.pickup_hours?.length ? pickupSlots(cook.pickup_hours, cook.pickup_notice_hours) : null}
         defaultName={viewer?.full_name ?? undefined}
         defaultEmail={viewer?.email ?? undefined}
       />
