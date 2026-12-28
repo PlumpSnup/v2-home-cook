@@ -2,6 +2,7 @@ import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 import { APP_NAME } from "./brand";
 import { money, siteUrl } from "./format";
+import { pickupLabel } from "./pickup";
 
 /*
  * Order emails. They're sent through a Gmail account: set GMAIL_USER (the address) and
@@ -77,12 +78,14 @@ type OrderInfo = {
   dish_name: string;
   total_cents: number;
   fulfillment: string;
+  pickup_at?: string | null;
   payment_method: string;
   note?: string | null;
 };
 
 const ref = (id: string) => id.slice(0, 6).toUpperCase();
-const how = (o: OrderInfo) => (o.fulfillment === "delivery" ? "Delivery" : "Pickup");
+const how = (o: OrderInfo) =>
+  o.fulfillment === "delivery" ? "Delivery" : o.pickup_at ? `Pickup ${pickupLabel(o.pickup_at)}` : "Pickup";
 const PAY: Record<string, string> = { cash: "Cash", etransfer: "e-Transfer", card: "Card" };
 
 /** To the cook: a new order came in. */
@@ -119,7 +122,9 @@ const BUYER_MESSAGES: Record<
   confirmed: (k, o) => ({
     subject: `${k} confirmed your order`,
     heading: "Order confirmed 👍",
-    line: `${esc(k)} confirmed your order and will have it ready for ${how(o).toLowerCase()}.`,
+    line: o.pickup_at
+      ? `${esc(k)} confirmed your order. It’ll be ready for pickup ${pickupLabel(o.pickup_at)}.`
+      : `${esc(k)} confirmed your order and will have it ready for ${how(o).toLowerCase()}.`,
   }),
   paid: (k) => ({
     subject: `Payment received by ${k}`,

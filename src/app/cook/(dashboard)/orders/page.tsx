@@ -27,7 +27,8 @@ export default async function CookOrdersPage({ searchParams }: { searchParams: P
       and status in ${sql([...filter.statuses])}
       -- card orders only count once the buyer has actually paid
       and (payment_method <> 'card' or paid)
-    order by created_at desc
+    -- Active orders: soonest pickup first, then the newest of the rest.
+    order by case when ${filter.value === "active"} then pickup_at end asc nulls last, created_at desc
     limit 100`;
 
   return (

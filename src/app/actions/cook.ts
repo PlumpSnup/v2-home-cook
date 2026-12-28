@@ -7,6 +7,7 @@ import { signOut } from "@/auth";
 import { currentUserId } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isUuid } from "@/lib/queries";
+import { NOTICE_OPTIONS, parseWindows, type PickupWindow } from "@/lib/pickup";
 import { emailBuyer } from "@/lib/email";
 import { deletePhotos, isOwnPhoto, savePhoto } from "@/lib/storage";
 import type { Category, Order, OrderStatus } from "@/lib/types";
@@ -43,6 +44,15 @@ export async function saveCookProfile(_prev: FormState, form: FormData): Promise
   const offersDelivery = form.get("offers_delivery") === "on";
   const deliveryFeeInput = String(form.get("delivery_fee") ?? "").trim();
   const deliveryFee = deliveryFeeInput ? parseMoney(deliveryFeeInput) : 0;
+  // Pickup times are only on the settings page; onboarding leaves them as they are.
+  const hasPickupTimes = form.has("pickup_hours");
+  let pickupHours: PickupWindow[] | null = [];
+  try {
+    pickupHours = hasPickupTimes ? parseWindows(JSON.parse(String(form.get("pickup_hours")))) : [];
+  } catch {
+    pickupHours = null;
+  }
+  const pickupNotice = Number(form.get("pickup_notice_hours") ?? 24);
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(orderEmail)) return { error: "Add the email you want new orders sent to." };
   if (!kitchenName) return { error: "Give your kitchen a name." };
@@ -51,6 +61,8 @@ export async function saveCookProfile(_prev: FormState, form: FormData): Promise
   if (acceptsEtransfer && !etransferEmail?.includes("@")) return { error: "Add the email you receive e-Transfers on." };
   if (!offersPickup && !offersDelivery) return { error: "Choose pickup, delivery or both." };
   if (deliveryFee === null) return { error: "Delivery fee should be a number, like 5 or 4.50." };
+  if (!pickupHours) return { error: "Check your pickup times: each one needs a day, and an end after its start." };
+  if (hasPickupTimes && !NOTICE_OPTIONS.some((o) => o.hours === pickupNotice)) return { error: "Choose how much notice you need." };
   if (coverUrl && !isOwnPhoto(coverUrl, userId)) return { error: "Please upload the cover photo again." };
 
   const [existing] = await sql<{ slug: string | null }[]>`select slug from profiles where id = ${userId}`;
@@ -75,6 +87,7 @@ export async function saveCookProfile(_prev: FormState, form: FormData): Promise
         offers_pickup: offersPickup,
         offers_delivery: offersDelivery,
         delivery_fee_cents: offersDelivery ? deliveryFee : 0,
+        ...(hasPickupTimes ? { pickup_hours: sql.json(offersPickup ? pickupHours : []), pickup_notice_hours: pickupNotice } : {}),
       })}
       where id = ${userId}`;
   } catch {
