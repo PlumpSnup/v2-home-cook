@@ -31,6 +31,8 @@ export type Profile = {
   pickup_hours: PickupWindow[];
   /** How many hours ahead buyers must order for pickup. */
   pickup_notice_hours: number;
+  /** Single dates ("YYYY-MM-DD") with no pickup, whatever the weekly hours say. */
+  pickup_days_off: string[];
   stripe_account_id: string | null;
   stripe_charges_enabled: boolean;
   cover_url: string | null;

@@ -7,7 +7,7 @@ import { signOut } from "@/auth";
 import { currentUserId } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isUuid } from "@/lib/queries";
-import { NOTICE_OPTIONS, parseWindows, type PickupWindow } from "@/lib/pickup";
+import { dayOffLimits, isDayOffDate, NOTICE_OPTIONS, parseWindows, type PickupWindow } from "@/lib/pickup";
 import { emailBuyer } from "@/lib/email";
 import { deletePhotos, isOwnPhoto, savePhoto } from "@/lib/storage";
 import type { Category, Order, OrderStatus } from "@/lib/types";
@@ -223,6 +223,22 @@ export async function updateOrder(id: string, change: { status?: OrderStatus; pa
       select kitchen_name, full_name from profiles where id = ${userId}`;
     await emailBuyer(event, cook?.kitchen_name || cook?.full_name || "The cook", order);
   }
+}
+
+/** Closes one pickup date, or opens it again. Past dates are dropped along the way. */
+export async function setPickupDayOff(date: string, off: boolean): Promise<FormState> {
+  const { sql, userId } = await currentUser();
+  if (!isDayOffDate(date)) return { error: "Choose a date from today up to a year ahead." };
+  await sql`
+    update profiles set pickup_days_off = array(
+      select distinct d
+      from unnest(${off === true ? sql`array_append(pickup_days_off, ${date}::text)` : sql`array_remove(pickup_days_off, ${date}::text)`}) d
+      where d >= ${dayOffLimits().min}
+      order by d
+    )
+    where id = ${userId}`;
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 export async function setEmailAlerts(on: boolean) {
