@@ -141,7 +141,29 @@ export function pickupLabel(at: string | Date) {
   return `${day} at ${time}`;
 }
 
-/** "Fri 5–8 pm · Sat 12–4 pm", for showing a kitchen's pickup hours. */
+/** "5–8 pm", or "11 am–2 pm" when the two halves differ. */
+function rangeLabel(start: string, end: string) {
+  const [a, b] = [timeLabel(start), timeLabel(end)];
+  const suffix = / (am|pm)$/;
+  const [sa, sb] = [a.match(suffix)?.[1], b.match(suffix)?.[1]];
+  return sa && sa === sb ? `${a.replace(suffix, "")}–${b}` : `${a}–${b}`;
+}
+
+/** "Fri 5–8 pm · Sat, Sun 12–4 pm": a kitchen's pickup hours, Monday first, days with the same hours together. */
 export function windowsSummary(windows: PickupWindow[]) {
-  return windows.map((w) => `${DAY_NAMES[w.day].slice(0, 3)} ${timeLabel(w.start)}–${timeLabel(w.end)}`).join(" · ");
+  const order = (d: number) => (d + 6) % 7;
+  const groups = new Map<string, number[]>();
+  for (const w of [...windows].sort((a, b) => order(a.day) - order(b.day) || toMinutes(a.start) - toMinutes(b.start))) {
+    const range = rangeLabel(w.start, w.end);
+    groups.set(range, [...(groups.get(range) ?? []), w.day]);
+  }
+  return [...groups]
+    .map(([range, days]) => `${[...new Set(days)].map((d) => DAY_NAMES[d].slice(0, 3)).join(", ")} ${range}`)
+    .join(" · ");
+}
+
+/** "Order at least 1 day ahead." */
+export function noticeLabel(hours: number) {
+  const option = NOTICE_OPTIONS.find((o) => o.hours === hours);
+  return `Order at least ${option?.label ?? `${hours} hours`} ahead.`;
 }
