@@ -48,11 +48,12 @@ export default function PrivacyPage() {
           privacy policy.
         </li>
         <li>
-          <strong>PostHog</strong> gives us anonymous usage statistics: which pages are visited, roughly where from
-          (city or country), and how many visits lead to orders. It also keeps short screen recordings of visits, so we
-          can see where the site is confusing and fix it. Anything you type is hidden in those recordings, and pages
-          that show order or customer details aren’t recorded, so PostHog doesn’t receive your name, email, phone number
-          or order details. Recordings are deleted after 30 days.
+          <strong>PostHog</strong> gives us usage statistics: which pages are visited, roughly where from (city or
+          country), and how many visits lead to orders. If you sign in or place an order, it also receives your name and
+          email address (and a cook’s kitchen name), so we know who a visit belongs to. It keeps short screen recordings
+          of visits, so we can see where the site is confusing and fix it. Anything you type is hidden in those
+          recordings, and pages that show order or customer details aren’t recorded, so PostHog doesn’t receive your
+          phone number or order details. Recordings are deleted after 30 days.
         </li>
         <li>
           <strong>Service providers</strong> that run the app for us: Vercel (hosting and photo storage), Neon (database)

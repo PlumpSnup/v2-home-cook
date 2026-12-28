@@ -6,6 +6,7 @@ import { acceptedPayments } from "@/lib/cook";
 import { db } from "@/lib/db";
 import { normalizePhone, siteUrl } from "@/lib/format";
 import { cookOrderEmail, emailBuyer, emailCookNewOrder } from "@/lib/email";
+import { pickupSlots } from "@/lib/pickup";
 import { getProfile, isUuid } from "@/lib/queries";
 import { platformFeeCents, stripe } from "@/lib/stripe";
 import type { Dish, Fulfillment, PaymentMethod } from "@/lib/types";
@@ -68,6 +69,16 @@ export async function placeOrder(_prev: OrderFormState, form: FormData): Promise
     return { error: "Please choose pickup or delivery." };
   }
 
+  // When the cook has set pickup times, the chosen time must be one they still offer.
+  let pickupAt: string | null = null;
+  if (fulfillment === "pickup" && cook.pickup_hours?.length) {
+    const chosen = String(form.get("pickup_at") ?? "");
+    const open = pickupSlots(cook.pickup_hours, cook.pickup_notice_hours).some((d) => d.slots.some((s) => s.at === chosen));
+    if (!chosen) return { error: "Please choose a pickup time." };
+    if (!open) return { error: "That pickup time isn’t available any more. Please choose another." };
+    pickupAt = chosen;
+  }
+
   const items = lines.map((l) => {
     const dish = byId.get(l.dishId)!;
     return { dish_id: dish.id, dish_name: dish.name, unit_price_cents: dish.price_cents, quantity: l.quantity };
@@ -94,6 +105,7 @@ export async function placeOrder(_prev: OrderFormState, form: FormData): Promise
           buyer_email: buyerEmail,
           note,
           fulfillment,
+          pickup_at: pickupAt,
           payment_method: payment,
         })}
         returning id`;
@@ -140,6 +152,7 @@ export async function placeOrder(_prev: OrderFormState, form: FormData): Promise
     dish_name: summary,
     total_cents: total,
     fulfillment,
+    pickup_at: pickupAt,
     payment_method: payment,
     note,
   };

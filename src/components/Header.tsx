@@ -9,7 +9,18 @@ export async function Header() {
 
   return (
     <FloatingHeader>
-      <IdentifyUser id={profile?.id ?? null} isCook={Boolean(profile?.is_cook)} />
+      <IdentifyUser
+        id={profile?.id ?? null}
+        person={
+          profile && {
+            name: profile.full_name,
+            email: profile.email,
+            isCook: profile.is_cook,
+            kitchenName: profile.kitchen_name,
+            signedUpAt: new Date(profile.created_at).toISOString(),
+          }
+        }
+      />
       <Link href="/" className="group flex items-center gap-2" aria-label={`${APP_NAME} home`}>
         <LogoMark />
         <span className="font-display text-lg font-semibold text-ink transition-colors sm:text-xl group-hover:text-brand-dark">

@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { saveCookProfile, uploadPhoto } from "@/app/actions/cook";
 import { CITIES } from "@/lib/cities";
 import { CUISINES } from "@/lib/cuisines";
+import { DAY_NAMES, MAX_WINDOWS, NOTICE_OPTIONS, TIME_OPTIONS, timeLabel, type PickupWindow } from "@/lib/pickup";
 import { resizeImage } from "@/lib/image";
 import type { Profile } from "@/lib/types";
 
@@ -14,9 +15,24 @@ export function CookProfileForm({ profile, onboarding, stripeAvailable }: Props)
   const [state, action, pending] = useActionState(saveCookProfile, {});
   const [etransfer, setEtransfer] = useState(profile.accepts_etransfer);
   const [delivery, setDelivery] = useState(profile.offers_delivery);
+  const [pickup, setPickup] = useState(profile.offers_pickup);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+
+  // A save that fails (say, a short WhatsApp number) shows why: bring the message into view on phones.
+  useEffect(() => {
+    if (state.error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [state]);
 
   return (
-    <form action={action} className="space-y-6">
+    <form
+      // Submitted by hand rather than with `action`, which would clear everything typed whenever a save fails.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="space-y-6"
+    >
       {onboarding && <input type="hidden" name="onboarding" value="1" />}
 
       <section className="space-y-4">
@@ -90,7 +106,7 @@ export function CookProfileForm({ profile, onboarding, stripeAvailable }: Props)
 
       <fieldset className="space-y-2">
         <legend className="label">How do buyers get their food?</legend>
-        <Toggle name="offers_pickup" label="Pickup from my place" defaultChecked={profile.offers_pickup} />
+        <Toggle name="offers_pickup" label="Pickup from my place" defaultChecked={profile.offers_pickup} onChange={setPickup} />
         <Toggle name="offers_delivery" label="I deliver" defaultChecked={profile.offers_delivery} onChange={setDelivery} />
         {delivery && (
           <div className="flex items-center gap-2">
@@ -106,13 +122,102 @@ export function CookProfileForm({ profile, onboarding, stripeAvailable }: Props)
         )}
       </fieldset>
 
-      {state.error && <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark">{state.error}</p>}
+      {/* Kept off the first-time setup so it stays short; cooks add times later in Settings. */}
+      {!onboarding && pickup && (
+        <PickupTimesField defaultWindows={profile.pickup_hours ?? []} defaultNotice={profile.pickup_notice_hours ?? 24} />
+      )}
+
+      {state.error && <p ref={errorRef} role="alert" className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark">{state.error}</p>}
       {state.ok && <p className="rounded-xl bg-sage-soft px-4 py-3 text-sm text-brand-dark">Saved.</p>}
 
       <button type="submit" className="btn-primary w-full py-4 text-base" disabled={pending}>
         {pending ? "Saving…" : onboarding ? "Open my kitchen" : "Save"}
       </button>
     </form>
+  );
+}
+
+/** Weekly pickup windows (day + from/to) and the notice a cook needs. Sent as JSON in pickup_hours. */
+function PickupTimesField({ defaultWindows, defaultNotice }: { defaultWindows: PickupWindow[]; defaultNotice: number }) {
+  const [windows, setWindows] = useState(defaultWindows);
+  const update = (i: number, change: Partial<PickupWindow>) =>
+    setWindows((ws) => ws.map((w, j) => (j === i ? { ...w, ...change } : w)));
+  const add = () =>
+    setWindows((ws) => {
+      const last = ws.at(-1);
+      // Next day with the same hours: quick to fill a week.
+      return [...ws, last ? { ...last, day: (last.day + 1) % 7 } : { day: 5, start: "17:00", end: "20:00" }];
+    });
+  // Monday first, the way cooks think about the week.
+  const days = [1, 2, 3, 4, 5, 6, 0];
+
+  return (
+    <fieldset className="space-y-2">
+      <legend className="label">Pickup times</legend>
+      <p className="-mt-1 text-xs text-muted">
+        Buyers choose a time from these at checkout, in 30-minute slots. Leave empty to arrange times on WhatsApp instead.
+      </p>
+      <input type="hidden" name="pickup_hours" value={JSON.stringify(windows)} />
+      {windows.map((w, i) => (
+        <div key={i} className="raised flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2.5">
+          <select
+            aria-label="Day"
+            className="input w-auto flex-1 py-2"
+            value={w.day}
+            onChange={(e) => update(i, { day: Number(e.target.value) })}
+          >
+            {days.map((d) => (
+              <option key={d} value={d}>
+                {DAY_NAMES[d]}
+              </option>
+            ))}
+          </select>
+          <div className="flex items-center gap-2">
+            <select aria-label="From" className="input w-auto py-2" value={w.start} onChange={(e) => update(i, { start: e.target.value })}>
+              {TIME_OPTIONS.slice(0, -1).map((t) => (
+                <option key={t} value={t}>
+                  {timeLabel(t)}
+                </option>
+              ))}
+            </select>
+            <span className="text-sm text-muted">to</span>
+            <select aria-label="To" className="input w-auto py-2" value={w.end} onChange={(e) => update(i, { end: e.target.value })}>
+              {TIME_OPTIONS.slice(1).map((t) => (
+                <option key={t} value={t}>
+                  {timeLabel(t)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              aria-label="Remove"
+              className="btn-ghost h-9 w-9 p-0 text-lg"
+              onClick={() => setWindows((ws) => ws.filter((_, j) => j !== i))}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      ))}
+      {windows.length < MAX_WINDOWS && (
+        <button type="button" className="btn-secondary w-full py-2.5 text-sm" onClick={add}>
+          + Add pickup time
+        </button>
+      )}
+      {windows.length > 0 && (
+        <label className="flex items-center justify-between gap-3 pt-1 text-sm">
+          <span>How much notice do you need?</span>
+          <select name="pickup_notice_hours" className="input w-auto py-2" defaultValue={defaultNotice}>
+            {NOTICE_OPTIONS.map((o) => (
+              <option key={o.hours} value={o.hours}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {windows.length === 0 && <input type="hidden" name="pickup_notice_hours" value={defaultNotice} />}
+    </fieldset>
   );
 }
 
