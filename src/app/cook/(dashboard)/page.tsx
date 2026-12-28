@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PickupDaysOff } from "@/components/PickupDaysOff";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { requireCook } from "@/lib/auth";
 import { kitchenName } from "@/lib/cook";
 import { money } from "@/lib/format";
 import { db } from "@/lib/db";
+import { dayOffLimits, pickupSlots } from "@/lib/pickup";
 import { getRecentSales } from "@/lib/queries";
 import { salesWindowStart, summarize } from "@/lib/sales";
 
@@ -25,6 +27,7 @@ export default async function CookHome({ searchParams }: { searchParams: Promise
   ]);
   const today = summarize(rows, "today");
   const week = summarize(rows, "week");
+  const limits = dayOffLimits();
 
   return (
     <div className="space-y-5">
@@ -76,6 +79,14 @@ export default async function CookHome({ searchParams }: { searchParams: Promise
           Share my menu
         </Link>
       </div>
+
+      {cook.offers_pickup && cook.pickup_hours.length > 0 && (
+        <PickupDaysOff
+          days={pickupSlots(cook.pickup_hours, cook.pickup_notice_hours, []).map(({ date, label }) => ({ date, label }))}
+          daysOff={cook.pickup_days_off.filter((d) => d >= limits.min)}
+          {...limits}
+        />
+      )}
 
       {dishCount === 0 && !welcome && (
         <p className="card bg-brand-soft p-4 text-sm">

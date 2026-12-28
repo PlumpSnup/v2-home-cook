@@ -141,10 +141,13 @@ alter table profiles add column if not exists order_email text;
 alter table profiles add column if not exists pickup_hours jsonb not null default '[]';
 alter table profiles add column if not exists pickup_notice_hours integer not null default 24;
 alter table orders add column if not exists pickup_at timestamptz;
+
+-- v8: days off. Single dates ("YYYY-MM-DD") with no pickup, on top of the weekly hours.
+alter table profiles add column if not exists pickup_days_off text[] not null default '{}';
 `;
 
 /** The newest column SCHEMA adds. Bump it when adding a migration, so servers know to run SCHEMA again. */
-const LATEST_COLUMN = { table: "orders", column: "pickup_at" };
+const LATEST_COLUMN = { table: "profiles", column: "pickup_days_off" };
 
 async function ensureSchema() {
   globalForDb.schemaReady ??= client()`

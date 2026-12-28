@@ -1,9 +1,10 @@
-import { TIMEZONE } from "./sales";
+import { dayKey, TIMEZONE } from "./sales";
 
 /*
  * Pickup times. A cook lists when food can be picked up (e.g. Fri 17:00–20:00) and how much notice
  * they need; buyers then choose a 30-minute slot from the next week at checkout. All times are in
- * the app's time zone (America/Toronto unless NEXT_PUBLIC_TIMEZONE says otherwise).
+ * the app's time zone (America/Toronto unless NEXT_PUBLIC_TIMEZONE says otherwise). The hours repeat
+ * every week; days off ("YYYY-MM-DD") close single dates.
  */
 
 /** One weekly pickup window. day: 0 = Sunday … 6 = Saturday. start/end: "HH:MM", 24-hour. */
@@ -98,8 +99,38 @@ function zonedInstant(y: number, m: number, d: number, minutes: number) {
 
 export type PickupDay = { date: string; label: string; slots: { at: string; label: string }[] };
 
-/** Bookable pickup slots for the next DAYS_AHEAD days, grouped by day. Only days with slots. */
-export function pickupSlots(windows: PickupWindow[], noticeHours: number, now = new Date()): PickupDay[] {
+/** "Fri, Jan 2" for a calendar date like "2026-01-02". */
+export function dateLabel(date: string) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+}
+
+/** The dates a cook can take off: today up to a year ahead. */
+export function dayOffLimits(now = new Date()) {
+  return { min: dayKey(now), max: dayKey(new Date(now.getTime() + 365 * 24 * 3600_000)) };
+}
+
+/** Whether `date` is a real "YYYY-MM-DD" date a cook can take off. */
+export function isDayOffDate(date: unknown, now = new Date()): date is string {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return false;
+  const { min, max } = dayOffLimits(now);
+  return date >= min && date <= max;
+}
+
+/** Days off in the next two weeks that fall on a pickup day, for buyers to see. */
+export function upcomingDaysOff(windows: PickupWindow[], daysOff: string[], now = new Date()) {
+  const from = dayKey(now);
+  const to = dayKey(new Date(now.getTime() + 14 * 24 * 3600_000));
+  return daysOff
+    .filter((d) => d >= from && d <= to && windows.some((w) => w.day === new Date(`${d}T00:00:00Z`).getUTCDay()))
+    .sort();
+}
+
+/** Bookable pickup slots for the next DAYS_AHEAD days, grouped by day. Only days with slots, and never a day off. */
+export function pickupSlots(windows: PickupWindow[], noticeHours: number, daysOff: string[], now = new Date()): PickupDay[] {
   if (windows.length === 0) return [];
   const earliest = now.getTime() + noticeHours * 3600_000;
   const today = zonedToday(now);
@@ -107,6 +138,8 @@ export function pickupSlots(windows: PickupWindow[], noticeHours: number, now = 
   for (let i = 0; i < DAYS_AHEAD + Math.ceil(noticeHours / 24); i++) {
     const date = new Date(Date.UTC(today.y, today.m - 1, today.d + i));
     const [y, m, d, weekday] = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), date.getUTCDay()];
+    const key = date.toISOString().slice(0, 10);
+    if (daysOff.includes(key)) continue;
     const slots: PickupDay["slots"] = [];
     for (const w of windows.filter((w) => w.day === weekday)) {
       for (let t = toMinutes(w.start); t < toMinutes(w.end); t += SLOT_MINUTES) {
@@ -122,8 +155,8 @@ export function pickupSlots(windows: PickupWindow[], noticeHours: number, now = 
         ? "Today"
         : i === 1
           ? "Tomorrow"
-          : new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(date);
-    days.push({ date: date.toISOString().slice(0, 10), label, slots });
+          : dateLabel(key);
+    days.push({ date: key, label, slots });
     if (days.length >= DAYS_AHEAD) break;
   }
   return days;
@@ -158,7 +191,10 @@ export function windowsSummary(windows: PickupWindow[]) {
     groups.set(range, [...(groups.get(range) ?? []), w.day]);
   }
   return [...groups]
-    .map(([range, days]) => `${[...new Set(days)].map((d) => DAY_NAMES[d].slice(0, 3)).join(", ")} ${range}`)
+    .map(([range, days]) => {
+      const unique = [...new Set(days)];
+      return `${unique.length === 7 ? "Every day" : unique.map((d) => DAY_NAMES[d].slice(0, 3)).join(", ")} ${range}`;
+    })
     .join(" · ");
 }
 
