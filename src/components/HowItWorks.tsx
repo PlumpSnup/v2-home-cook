@@ -7,7 +7,7 @@ const STEPS: { icon: IconName; title: string; body: string }[] = [
   {
     icon: "shop",
     title: "Set up your kitchen",
-    body: "Sign in with Gmail, name your kitchen and choose pickup, delivery or both. Takes about a minute.",
+    body: "Sign in with Google or your email, name your kitchen and choose pickup, delivery or both. Takes about a minute.",
   },
   {
     icon: "camera",

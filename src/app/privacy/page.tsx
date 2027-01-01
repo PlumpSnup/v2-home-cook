@@ -19,6 +19,10 @@ export default function PrivacyPage() {
           Google password.
         </li>
         <li>
+          <strong>When you sign in with email:</strong> your email address. We email you a one-time code and keep only a
+          scrambled copy of it, which expires after 10 minutes.
+        </li>
+        <li>
           <strong>Cooks:</strong> kitchen name, neighbourhood, WhatsApp number, a short bio, dish photos and prices, the
           payment methods you accept and, if you accept e-Transfers, the email you receive them on.
         </li>
