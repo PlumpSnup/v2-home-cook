@@ -164,3 +164,22 @@ export async function emailBuyer(event: keyof typeof BUYER_MESSAGES, kitchen: st
     `${message.heading}. ${message.line.replace(/<[^>]+>/g, "")} Order #${ref(o.id)}: ${o.dish_name}. ${url}`,
   );
 }
+
+/** The 6-digit login code. Returns the error, if sending failed. */
+export async function emailLoginCode(to: string, code: string) {
+  return send(
+    to,
+    `${code} is your ${APP_NAME} login code`,
+    layout(
+      "Your login code",
+      [
+        `Enter this code on ${APP_NAME} to log in:`,
+        `<span style="font-size:32px;font-weight:700;letter-spacing:6px">${code}</span>`,
+        "It works for 10 minutes. If you didn’t ask for it, you can ignore this email.",
+      ],
+      undefined,
+      `Sent because someone entered this email on ${APP_NAME}.`,
+    ),
+    `Your ${APP_NAME} login code is ${code}. It works for 10 minutes. If you didn't ask for it, ignore this email.`,
+  );
+}

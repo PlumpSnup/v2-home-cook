@@ -144,10 +144,22 @@ alter table orders add column if not exists pickup_at timestamptz;
 
 -- v8: days off. Single dates ("YYYY-MM-DD") with no pickup, on top of the weekly hours.
 alter table profiles add column if not exists pickup_days_off text[] not null default '{}';
+
+-- v9: email login. A 6-digit code is emailed; only its hash is stored, and it expires in 10 minutes.
+create table if not exists login_codes (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  code_hash text not null,
+  attempts integer not null default 0,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists login_codes_email_idx on login_codes (email, created_at desc);
 `;
 
 /** The newest column SCHEMA adds. Bump it when adding a migration, so servers know to run SCHEMA again. */
-const LATEST_COLUMN = { table: "profiles", column: "pickup_days_off" };
+const LATEST_COLUMN = { table: "login_codes", column: "used_at" };
 
 async function ensureSchema() {
   globalForDb.schemaReady ??= client()`

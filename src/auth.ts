@@ -1,14 +1,30 @@
 import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { db } from "@/lib/db";
+import { checkLoginCode, normalizeEmail } from "@/lib/loginCode";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  providers: [Google],
+  providers: [
+    Google,
+    // Email login: the person types the 6-digit code we emailed them (see src/lib/loginCode.ts).
+    Credentials({
+      id: "email-code",
+      name: "Email code",
+      credentials: { email: {}, code: {} },
+      async authorize(credentials) {
+        const email = normalizeEmail(credentials?.email);
+        const code = String(credentials?.code ?? "").replace(/\D/g, "");
+        if (!email || !(await checkLoginCode(email, code))) return null;
+        return { id: email, email };
+      },
+    }),
+  ],
   trustHost: true,
   session: { strategy: "jwt" },
   pages: { signIn: "/login", error: "/login" },
   callbacks: {
-    // On every Google sign-in, make sure the person has a profile row and remember its id.
+    // On every sign-in (Google or email code), make sure the person has a profile row and remember its id.
     async jwt({ token, user, trigger }) {
       if ((trigger === "signIn" || trigger === "signUp") && user?.email) {
         const sql = await db();
