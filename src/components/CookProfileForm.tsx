@@ -126,6 +126,12 @@ export function CookProfileForm({ profile, onboarding, stripeAvailable }: Props)
       {!onboarding && pickup && (
         <PickupTimesField defaultWindows={profile.pickup_hours ?? []} defaultNotice={profile.pickup_notice_hours ?? 24} />
       )}
+      {/* The pickup days and times hide when Pickup is off; say they're kept so it doesn't look like they vanished. */}
+      {!onboarding && !pickup && (profile.pickup_hours?.length ?? 0) > 0 && (
+        <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-darker">
+          Your pickup days and times are saved. Turn on “Pickup from my place” to see or change them.
+        </p>
+      )}
 
       {state.error && <p ref={errorRef} role="alert" className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark">{state.error}</p>}
       {state.ok && <p className="rounded-xl bg-sage-soft px-4 py-3 text-sm text-brand-dark">Saved.</p>}
